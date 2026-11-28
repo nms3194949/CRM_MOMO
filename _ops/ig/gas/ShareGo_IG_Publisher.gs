@@ -9,7 +9,7 @@
  *   IG_TOKEN_SHAREGO  必填，長效 token（程式會每週自動刷新）
  *   DRY_RUN           選填，"true" = 只檢查不發文（並行測試用）
  *   NOTIFY_SUCCESS    選填，"true" = 發文成功也寄信
- *   SHEET_ID          setup() 自動建立
+ *   SHEET_ID          選填，預設用 ShareGO 試算表
  *
  * 第一次使用：執行 setup()（建立 Sheet＋觸發器），看執行紀錄裡的 Sheet 網址。
  */
@@ -26,7 +26,8 @@ const CFG = {
 function setup() {
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('IG_TOKEN_SHAREGO')) throw new Error('請先在指令碼屬性新增 IG_TOKEN_SHAREGO');
-  let id = props.getProperty('SHEET_ID');
+  let id = props.getProperty('SHEET_ID') || '1nkIW6FMzMDP31-Ch8zM56suONL21fwbLZfaO64NqXbw';  // ShareGO 試算表
+  props.setProperty('SHEET_ID', id);
   if (!id) {
     const ss = SpreadsheetApp.create('ShareGo IG 發文紀錄');
     id = ss.getId();
@@ -37,7 +38,7 @@ function setup() {
   ensureSheet_(ss, '成效', ['抓取時間', 'media id', 'slug', '發文日期', '形式', '觸及', '收藏', '分享', '按讚', '留言', '總互動', '觀看', '帶來追蹤', '個人檔案瀏覽', '貼文網址']);
   ensureSheet_(ss, '帳號', ['日期', '追蹤者', '貼文數']);
   const def = ss.getSheetByName('工作表1') || ss.getSheetByName('Sheet1');
-  if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
+  if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);  // 只刪空白的預設分頁
 
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('runQueue').timeBased().everyMinutes(10).create();
