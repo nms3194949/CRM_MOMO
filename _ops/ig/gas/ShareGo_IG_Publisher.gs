@@ -1,0 +1,248 @@
+/**
+ * ShareGo IG 發文器（sharego.club）
+ * ------------------------------------------------------------
+ * 讀 https://crm.momowinwin.com/ig/queue.json（由 Claude 排程產生），
+ * 到時間的貼文用 Instagram API（Instagram 登入）發出：輪播／單張＋限動。
+ * 發文紀錄、成效、帳號數字寫進 Google Sheet；失敗寄 email 通知。
+ *
+ * 指令碼屬性：
+ *   IG_TOKEN_SHAREGO  必填，長效 token（程式會每週自動刷新）
+ *   DRY_RUN           選填，"true" = 只檢查不發文（並行測試用）
+ *   NOTIFY_SUCCESS    選填，"true" = 發文成功也寄信
+ *   SHEET_ID          setup() 自動建立
+ *
+ * 第一次使用：執行 setup()（建立 Sheet＋觸發器），看執行紀錄裡的 Sheet 網址。
+ */
+
+const CFG = {
+  QUEUE_URL: 'https://crm.momowinwin.com/ig/queue.json',
+  API: 'https://graph.instagram.com',
+  MAX_LATE_HOURS: 6,        // 超過預定時間 6 小時還沒發就不發（標記 expired），避免舊貼文被補發
+  POLL_SECONDS: 90,         // 等容器處理完成的最長秒數
+  INSIGHT_DAYS: 30          // 抓最近幾天貼文的成效
+};
+
+// ============ 安裝 ============
+function setup() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('IG_TOKEN_SHAREGO')) throw new Error('請先在指令碼屬性新增 IG_TOKEN_SHAREGO');
+  let id = props.getProperty('SHEET_ID');
+  if (!id) {
+    const ss = SpreadsheetApp.create('ShareGo IG 發文紀錄');
+    id = ss.getId();
+    props.setProperty('SHEET_ID', id);
+  }
+  const ss = SpreadsheetApp.openById(id);
+  ensureSheet_(ss, '發文紀錄', ['slug', '形式', '貼文 media id', '限動 media id', '貼文網址', '預定時間', '實際發文時間', '狀態', '訊息']);
+  ensureSheet_(ss, '成效', ['抓取時間', 'media id', 'slug', '發文日期', '形式', '觸及', '收藏', '分享', '按讚', '留言', '總互動', '觀看', '帶來追蹤', '個人檔案瀏覽', '貼文網址']);
+  ensureSheet_(ss, '帳號', ['日期', '追蹤者', '貼文數']);
+  const def = ss.getSheetByName('工作表1') || ss.getSheetByName('Sheet1');
+  if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
+
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('runQueue').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('collectInsights').timeBased().atHour(9).everyDays(1).inTimezone('Asia/Taipei').create();
+  ScriptApp.newTrigger('refreshToken').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).inTimezone('Asia/Taipei').create();
+  Logger.log('✅ 設定完成。Sheet：' + ss.getUrl());
+  Logger.log('觸發器：runQueue 每 10 分鐘、collectInsights 每天 9 點、refreshToken 每週日 3 點');
+  Logger.log('DRY_RUN = ' + (isDry_() ? 'true（只檢查不發文）' : 'false（會正式發文）'));
+}
+
+// ============ 發文 ============
+function runQueue() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try {
+    const queue = fetchQueue_();
+    if (!queue.length) return;
+    const log = logSheet_();
+    const done = loggedSlugs_(log);
+    const now = new Date();
+    queue.forEach(item => {
+      if (!item.slug || done[item.slug]) return;
+      const at = new Date(item.publish_at);
+      if (isNaN(at) || at > now) return;                       // 還沒到時間
+      if ((now - at) / 36e5 > CFG.MAX_LATE_HOURS) {           // 太舊不補發
+        log.appendRow([item.slug, item.type, '', '', '', fmt_(at), '', 'expired', '超過 ' + CFG.MAX_LATE_HOURS + ' 小時未發，略過']);
+        return;
+      }
+      publishItem_(item, log, at);
+    });
+  } finally { lock.releaseLock(); }
+}
+
+function publishItem_(item, log, at) {
+  const dry = isDry_();
+  try {
+    validateItem_(item);
+    if (dry) {
+      log.appendRow([item.slug, item.type, '', '', '', fmt_(at), fmt_(new Date()), 'dry-run', '檢查通過：' + item.images.length + ' 張圖' + (item.story_url ? '＋限動' : '')]);
+      return;
+    }
+    const ig = igUserId_();
+    let creation;
+    if (item.type === 'carousel') {
+      const children = item.images.map(u => api_('post', '/' + ig + '/media', { image_url: u, is_carousel_item: 'true' }).id);
+      children.forEach(waitReady_);
+      creation = api_('post', '/' + ig + '/media', { media_type: 'CAROUSEL', children: children.join(','), caption: item.caption || '' }).id;
+    } else {
+      creation = api_('post', '/' + ig + '/media', { image_url: item.images[0], caption: item.caption || '' }).id;
+    }
+    waitReady_(creation);
+    const mediaId = api_('post', '/' + ig + '/media_publish', { creation_id: creation }).id;
+    let permalink = '';
+    try { permalink = api_('get', '/' + mediaId, { fields: 'permalink' }).permalink || ''; } catch (e) {}
+
+    let storyId = '', note = '';
+    if (item.story_url) {
+      try {
+        const sc = api_('post', '/' + ig + '/media', { image_url: item.story_url, media_type: 'STORIES' }).id;
+        waitReady_(sc);
+        storyId = api_('post', '/' + ig + '/media_publish', { creation_id: sc }).id;
+      } catch (e) { note = '限動失敗：' + e.message; notify_('限動發布失敗：' + item.slug, e.message); }
+    }
+    log.appendRow([item.slug, item.type, mediaId, storyId, permalink, fmt_(at), fmt_(new Date()), 'published', note]);
+    if (prop_('NOTIFY_SUCCESS') === 'true') notify_('已發文：' + item.slug, permalink + '\n\n' + (item.caption || ''));
+  } catch (e) {
+    log.appendRow([item.slug, item.type, '', '', '', fmt_(at), fmt_(new Date()), 'failed', e.message]);
+    notify_('IG 發文失敗：' + item.slug, e.message + '\n\n要重發：到「發文紀錄」刪掉這一列，10 分鐘內會自動重試（需在預定時間 ' + CFG.MAX_LATE_HOURS + ' 小時內）。');
+  }
+}
+
+function validateItem_(item) {
+  if (!['carousel', 'image'].includes(item.type)) throw new Error('type 只能是 carousel 或 image');
+  if (!Array.isArray(item.images) || !item.images.length) throw new Error('沒有圖片');
+  if (item.type === 'carousel' && (item.images.length < 2 || item.images.length > 10)) throw new Error('輪播需要 2～10 張圖');
+  if ((item.caption || '').length > 2200) throw new Error('caption 超過 2200 字');
+  const urls = item.images.concat(item.story_url ? [item.story_url] : []);
+  urls.forEach(u => {
+    const r = UrlFetchApp.fetch(u, { method: 'get', muteHttpExceptions: true, followRedirects: true });
+    const type = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
+    if (r.getResponseCode() !== 200 || type.indexOf('jpeg') < 0) throw new Error('圖片無法讀取或不是 JPEG：' + u + '（' + r.getResponseCode() + ' ' + type + '）');
+  });
+}
+
+function waitReady_(containerId) {
+  const end = Date.now() + CFG.POLL_SECONDS * 1000;
+  while (Date.now() < end) {
+    const s = api_('get', '/' + containerId, { fields: 'status_code,status' });
+    if (s.status_code === 'FINISHED' || s.status_code === 'PUBLISHED') return;
+    if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new Error('容器處理失敗：' + containerId + ' ' + (s.status || s.status_code));
+    Utilities.sleep(3000);
+  }
+  throw new Error('容器處理逾時：' + containerId);
+}
+
+// ============ 成效 ============
+function collectInsights() {
+  const ss = ss_();
+  const sh = ss.getSheetByName('成效');
+  const slugByMedia = {};
+  logSheet_().getDataRange().getValues().slice(1).forEach(r => { if (r[2]) slugByMedia[String(r[2])] = r[0]; });
+  const since = Math.floor(Date.now() / 1000) - CFG.INSIGHT_DAYS * 86400;
+  const ig = igUserId_();
+  const list = api_('get', '/' + ig + '/media', { fields: 'id,timestamp,media_type,permalink', since: String(since), limit: '50' }).data || [];
+  const now = fmt_(new Date());
+  const rows = list.map(m => {
+    const v = mediaInsights_(m.id);
+    return [now, m.id, slugByMedia[m.id] || '', fmt_(new Date(m.timestamp)), m.media_type,
+      v.reach, v.saved, v.shares, v.likes, v.comments, v.total_interactions, v.views, v.follows, v.profile_visits, m.permalink];
+  });
+  if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+  const acc = api_('get', '/me', { fields: 'followers_count,media_count' });
+  ss.getSheetByName('帳號').appendRow([fmt_(new Date()).slice(0, 10), acc.followers_count, acc.media_count]);
+}
+
+function mediaInsights_(id) {
+  const sets = [
+    'reach,saved,shares,likes,comments,total_interactions,views,follows,profile_visits',
+    'reach,saved,shares,likes,comments,total_interactions,views',
+    'reach,saved,likes,comments'
+  ];
+  for (const metric of sets) {
+    try {
+      const out = {};
+      (api_('get', '/' + id + '/insights', { metric }).data || []).forEach(d => {
+        out[d.name] = d.values ? d.values[0].value : (d.total_value ? d.total_value.value : '');
+      });
+      return out;
+    } catch (e) { /* 這個組合不支援就換下一組 */ }
+  }
+  return {};
+}
+
+// ============ Token ============
+function refreshToken() {
+  const props = PropertiesService.getScriptProperties();
+  const r = UrlFetchApp.fetch(CFG.API + '/refresh_access_token?grant_type=ig_refresh_token&access_token=' + props.getProperty('IG_TOKEN_SHAREGO'), { muteHttpExceptions: true });
+  const b = JSON.parse(r.getContentText());
+  if (r.getResponseCode() !== 200 || !b.access_token) {
+    notify_('IG token 刷新失敗', '請到 Meta 開發者後台重新產生 sharego.club 的權杖，貼到指令碼屬性 IG_TOKEN_SHAREGO。\n\n' + r.getContentText());
+    return;
+  }
+  props.setProperty('IG_TOKEN_SHAREGO', b.access_token);
+  props.setProperty('TOKEN_REFRESHED_AT', new Date().toISOString());
+  Logger.log('✅ token 已刷新，有效 ' + Math.round(b.expires_in / 86400) + ' 天');
+}
+
+// ============ 工具 ============
+function api_(method, path, params) {
+  const token = prop_('IG_TOKEN_SHAREGO');
+  const opt = { method, muteHttpExceptions: true };
+  let url = CFG.API + path;
+  const p = Object.assign({}, params || {}, { access_token: token });
+  if (method === 'get') url += '?' + Object.keys(p).map(k => k + '=' + encodeURIComponent(p[k])).join('&');
+  else opt.payload = p;
+  const r = UrlFetchApp.fetch(url, opt);
+  const text = r.getContentText();
+  let body; try { body = JSON.parse(text); } catch (e) { body = { raw: text }; }
+  if (r.getResponseCode() >= 400 || body.error) {
+    const msg = body.error ? (body.error.message + '（code ' + body.error.code + (body.error.error_subcode ? '/' + body.error.error_subcode : '') + '）') : text;
+    throw new Error(String(msg).split(token).join('***'));
+  }
+  return body;
+}
+
+function fetchQueue_() {
+  const r = UrlFetchApp.fetch(CFG.QUEUE_URL + '?t=' + Date.now(), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return [];
+  try { const j = JSON.parse(r.getContentText()); return Array.isArray(j) ? j : (j.items || []); } catch (e) { return []; }
+}
+
+function igUserId_() {
+  const c = CacheService.getScriptCache();
+  let id = c.get('ig_user_id');
+  if (!id) { id = String(api_('get', '/me', { fields: 'user_id' }).user_id); c.put('ig_user_id', id, 21600); }
+  return id;
+}
+
+function loggedSlugs_(sh) {
+  const m = {};
+  sh.getDataRange().getValues().slice(1).forEach(r => {
+    if (r[0] && ['published', 'expired', 'failed'].includes(r[7])) m[r[0]] = true;
+    if (r[0] && r[7] === 'dry-run' && isDry_()) m[r[0]] = true;
+  });
+  return m;
+}
+
+function ensureSheet_(ss, name, head) {
+  const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  if (sh.getLastRow() === 0) { sh.appendRow(head); sh.setFrozenRows(1); sh.getRange(1, 1, 1, head.length).setFontWeight('bold'); }
+  return sh;
+}
+function ss_() { return SpreadsheetApp.openById(prop_('SHEET_ID')); }
+function logSheet_() { return ss_().getSheetByName('發文紀錄'); }
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
+function isDry_() { return prop_('DRY_RUN') === 'true'; }
+function fmt_(d) { return Utilities.formatDate(d, 'Asia/Taipei', 'yyyy-MM-dd HH:mm'); }
+function notify_(subject, body) { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[ShareGo IG] ' + subject, body); }
+
+// 手動測試：只看待發清單和檢查結果，不發文
+function testQueue() {
+  const q = fetchQueue_();
+  Logger.log('待發清單 ' + q.length + ' 則');
+  q.forEach(i => {
+    try { validateItem_(i); Logger.log('✅ ' + i.slug + '｜' + i.type + '｜' + i.publish_at + '｜' + i.images.length + ' 張' + (i.story_url ? '＋限動' : '')); }
+    catch (e) { Logger.log('❌ ' + i.slug + '：' + e.message); }
+  });
+}

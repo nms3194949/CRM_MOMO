@@ -56,3 +56,9 @@ caption：開頭一句鉤子 → 3～5 行重點 → 一個互動問題（請留
 - 算每則：觸及、收藏率（saved/reach）、分享、留言、帶來追蹤。寫到 `_ops/ig/report/YYYY-MM-DD.md`。
 - 看哪個欄位／形式表現最好，調整接下來兩週的主題排序（把表現好的類型往前排），並在週報中說明調整。
 - 留言：讀新留言（fields comment_id, comment_text, comment_username, comment_timestamp, media_id）。一般問題（行業、做法）可用 reply_to_comment 簡短友善回覆並邀請看個人檔案連結；問價格、要報價、抱怨、或不確定的，不回，列在通知裡給 MOMO。
+
+## GAS 發文器（準備中，切換前不要用）
+- 程式：`_ops/ig/gas/ShareGo_IG_Publisher.gs`，部署在 MOMO 的 GAS 專案「ShareGo_IG_發文」，token 存在該專案指令碼屬性（不在 repo）。
+- 流程：`python3 _ops/ig/enqueue.py <slug>` 把貼文寫進 `ig/queue.json` → push → GAS 每 10 分鐘讀清單，到時間就發輪播／單張＋限動，結果寫進 Sheet「ShareGo IG 發文紀錄」（發文紀錄／成效／帳號）。
+- 超過預定時間 6 小時未發的項目不會補發。
+- **目前仍用 Windsor 發文**；GAS 在 DRY_RUN 測試中。切換時會更新本段與排程任務。
