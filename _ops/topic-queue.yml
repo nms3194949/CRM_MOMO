@@ -14,7 +14,8 @@ topics:
   - slug: win-back
     title: 熟客不回來怎麼辦？沉睡客喚醒的自動化做法
     type: 問題頁
-    status: todo
+    status: published
+    date: 2026-12-01
   - slug: clinic
     title: 醫美、診所的 LINE 會員經營：預約、回診提醒與分眾
     type: 產業頁
@@ -71,3 +72,8 @@ topics:
     type: 問題頁
     status: todo
     source: https://www.lycbiz.com/jp/column/line-official-account/marketing/salon-reservation/?list=17076
+  - slug: line-oa-id-price
+    title: LINE 官方帳號專屬 ID 2027 年要調價？店家要注意什麼
+    type: 問題頁
+    status: todo
+    source: https://tw.linebiz.com/column/LINEOA-2026-Price-Plan/

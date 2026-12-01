@@ -16,6 +16,7 @@
 - [推薦好友獎勵怎麼設計](https://crm.momowinwin.com/referral/)：會員裂變（MGM）六個設計原則、四種推薦獎勵設定、產業範例
 - [美業、美甲怎麼用 LINE 預約系統](https://crm.momowinwin.com/beauty/)：客人在 LINE 自己預約、24 小時接單，依療程週期自動提醒回訪，耳沐案例
 - [怎麼增加 LINE 官方帳號好友](https://crm.momowinwin.com/grow-line-friends/)：實體店家 8 個加好友做法（QR code 加入會禮、結帳邀請、優惠券集點、專屬 ID 與認證帳號、加好友連結、分管道追蹤、推薦好友 MGM、分享抽獎），典安大藥局案例
+- [熟客不回來怎麼辦？沉睡客喚醒](https://crm.momowinwin.com/win-back/)：依回購週期定義沉睡客、三段式自動喚醒（提醒、回店禮、最後一次）、回店禮三條件、LINE 官方帳號與 LINE CRM 能做到哪裡，老汕頭原味火鍋案例
 
 ## 工具
 
