@@ -1,7 +1,7 @@
 # ShareGo IG 主題庫。status: todo | ready（JSON 已寫好）| posted
 # slot: tue 做法 / thu 產業或節慶 / sat 互動。date 為建議發文日，可依成效調整順序（節慶題日期不動）。
 # src：可引用的網站頁面（事實只能來自這些頁面）。
-- {id: referral-reward, date: 2026-12-01, slot: tue, status: ready, title: 熟客不幫你介紹客人？推薦獎勵 3 關鍵, src: referral}
+- {id: referral-reward, date: 2026-12-01, slot: tue, status: posted, title: 熟客不幫你介紹客人？推薦獎勵 3 關鍵, src: referral}
 - {id: xmas-campaign, date: 2026-12-03, slot: thu, status: todo, title: 聖誕節檔期：用 LINE 做「帶朋友來店」活動（12/25 前 3 週準備）, src: referral line-member-guide}
 - {id: quiz-birthday, date: 2026-11-28, slot: sat, status: posted, title: 選選看：生日禮什麼時候發最有效, src: line-member-guide}
 - {id: segment-vs-blast, date: 2026-12-08, slot: tue, status: todo, title: 群發越發越貴？改成分眾只發給對的人, src: line-oa-vs-crm pricing}
