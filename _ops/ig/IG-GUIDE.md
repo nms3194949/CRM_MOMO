@@ -42,14 +42,16 @@ caption：開頭一句鉤子 → 3～5 行重點 → 一個互動問題（請留
 
 ## 限時動態
 - build.py 會同時產生 `ig/<slug>/story.jpg`（1080x1920，新貼文預告：封面縮圖＋「到主頁看完整 N 張」）。JSON 可選填 `story_kicker`（上方綠色標籤，預設「今晚新貼文」，互動題預設「今晚的互動題，你選哪個？」）、`story_tip`（下方黃色字）。
-- 每次發完貼文後接著發限動：action `create_story` params {image_url: …/story.jpg}。
+- 限動由 GAS 在貼文後自動發（queue 的 story_url）。
 - API 發的限動只能是圖片，**不能加投票、問答、連結、轉貼貼文等貼紙**；需要互動貼紙時，在通知裡提醒 MOMO 可以手動在 IG 轉發貼文到限動並加貼紙。
 
-## 發文（Windsor）
-- 輪播：`execute_action` connector=`instagram` action=`create_carousel_post` account=`17841414094147682` params={image_urls:[…], caption}
-- 單張：action=`create_image_post` params={image_url, caption}
+## 發文（GAS，2026-12-04 起；Windsor 不再用來發文）
+- `python3 _ops/ig/enqueue.py <slug> --at <現在+5 分鐘，台北時間 ISO>` 把貼文加進 `ig/queue.json` → commit + push → GitHub Pages 上線後，GAS（每 10 分鐘檢查）到時間自動發輪播／單張＋限動。
+- 發文結果看 Sheet「ShareGO」的「發文紀錄」分頁：狀態 `published` 並有貼文／限動 media id 才算成功；`failed` 看「訊息」欄；`dry-run` 代表 GAS 還在 DRY_RUN 模式，**沒有發文**。
+- **同一則貼文只能走一條路**：不要再用 Windsor 的 create_carousel_post／create_image_post／create_story 發文，即使 GAS 失敗或還是 dry-run 也不要自動改用 Windsor 補發，通知 MOMO 決定。
 - 發完把 media id 記到 `_ops/ig/log.md`，主題庫該題 status 改 `posted`。
 - 已發貼文若有錯，**不要自己刪除**，通知 MOMO 決定。
+- Windsor 仍用於：成效讀取（get_data）、回覆留言（reply_to_comment）、MOMO 要求刪除時（delete_media）。
 
 ## 成效追蹤（每週二那次順便做）
 - `get_data` connector=`instagram` fields=[date, media_id, media_caption, media_type, media_reach, media_saved, media_shares, media_engagement, media_comments_count, media_follows, media_profile_visits]，date_preset=`last_30d`；以及 [date, followers_count, reach, profile_links_taps]。
@@ -57,8 +59,8 @@ caption：開頭一句鉤子 → 3～5 行重點 → 一個互動問題（請留
 - 看哪個欄位／形式表現最好，調整接下來兩週的主題排序（把表現好的類型往前排），並在週報中說明調整。
 - 留言：讀新留言（fields comment_id, comment_text, comment_username, comment_timestamp, media_id）。一般問題（行業、做法）可用 reply_to_comment 簡短友善回覆並邀請看個人檔案連結；問價格、要報價、抱怨、或不確定的，不回，列在通知裡給 MOMO。
 
-## GAS 發文器（準備中，切換前不要用）
-- 程式：`_ops/ig/gas/ShareGo_IG_Publisher.gs`，部署在 MOMO 的 GAS 專案「ShareGo_IG_發文」，token 存在該專案指令碼屬性（不在 repo）。
-- 流程：`python3 _ops/ig/enqueue.py <slug>` 把貼文寫進 `ig/queue.json` → push → GAS 每 10 分鐘讀清單，到時間就發輪播／單張＋限動，結果寫進 Sheet「ShareGO」（ID 1nkIW6FMzMDP31-Ch8zM56suONL21fwbLZfaO64NqXbw）（發文紀錄／成效／帳號）。
-- 超過預定時間 6 小時未發的項目不會補發。
-- **目前仍用 Windsor 發文**；GAS 在 DRY_RUN 測試中。切換時會更新本段與排程任務。
+## GAS 發文器
+- 程式：`_ops/ig/gas/ShareGo_IG_Publisher.gs`，部署在 MOMO 的 GAS 專案「ShareGo_IG_發文」，token 存在該專案指令碼屬性（不在 repo）。GAS 專案裡的程式要和 repo 版一致（例如 `isDry_()` 必須是 `=== 'true'`）。
+- 指令碼屬性 `DRY_RUN`：`"false"` 或刪除＝正式發文（目前設定）；`"true"`＝只檢查不發文。
+- 流程：enqueue → push → GAS 每 10 分鐘讀清單，到時間就發，結果寫進 Sheet「ShareGO」（ID 1nkIW6FMzMDP31-Ch8zM56suONL21fwbLZfaO64NqXbw）（發文紀錄／成效／帳號）。
+- 超過預定時間 6 小時未發的項目不會補發；失敗要重發：刪掉「發文紀錄」那一列，6 小時內會自動重試。
