@@ -19,7 +19,10 @@ topics:
   - slug: clinic
     title: 醫美、診所的 LINE 會員經營：預約、回診提醒與分眾
     type: 產業頁
-    status: todo
+    status: pr
+    date: 2026-12-04
+    branch: hold/2026-12-04-clinic
+    note: 醫療法禁止以優惠、介紹折抵招攬病人，頁面建議診所不設推薦獎勵，待 MOMO 確認
   - slug: pharmacy
     title: 藥局、零售店的 LINE 會員系統：付費會員與回購
     type: 產業頁
