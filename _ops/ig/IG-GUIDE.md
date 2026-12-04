@@ -53,6 +53,14 @@ caption：開頭一句鉤子 → 3～5 行重點 → 一個互動問題（請留
 - 已發貼文若有錯，**不要自己刪除**，通知 MOMO 決定。
 - Windsor 仍用於：成效讀取（get_data）、回覆留言（reply_to_comment）、MOMO 要求刪除時（delete_media）。
 
+## Reels（每週日，MOMO 手動發）
+- 每週日把本週二或週四已發的輪播（選收藏率較高的；都沒數據就選較新的、非互動題）改編成 1 支 Reels，內容只用那則貼文已有的事實。
+- 寫 `_ops/ig/reels/<貼文 slug>.json`（格式見 `reel.py` 開頭說明與範例 `reels/2026-12-03-xmas-campaign.json`）：hook（3 秒內講出痛點）→ 1～3 個 list（逐項跳出）→ big 結尾（收藏＋到主頁看完整圖文＋留言問題）。總長 15～25 秒，每個畫面字少。
+- `python3 _ops/ig/reel.py <slug> <輸出資料夾>` → reel.mp4、sheet.jpg、caption.txt；overflow（exit 2）就刪字重做；用 Read 看 sheet.jpg 檢查。
+- 影片不 commit（太大），只 commit JSON；用 SendUserFile 交給 MOMO。影片無聲：MOMO 在 IG app 加音樂庫熱門配樂後手動發，並開「也分享到動態消息」。
+- Reels caption：鉤子一句 → 1～2 行重點 → 互動問題 →「完整圖文在主頁」→ 5 個 hashtag。
+- 品牌與用詞規則同上（不提 Mecango 等）。
+
 ## 成效追蹤（每週二那次順便做）
 - `get_data` connector=`instagram` fields=[date, media_id, media_caption, media_type, media_reach, media_saved, media_shares, media_engagement, media_comments_count, media_follows, media_profile_visits]，date_preset=`last_30d`；以及 [date, followers_count, reach, profile_links_taps]。
 - 算每則：觸及、收藏率（saved/reach）、分享、留言、帶來追蹤。寫到 `_ops/ig/report/YYYY-MM-DD.md`。
