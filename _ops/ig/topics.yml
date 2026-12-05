@@ -6,7 +6,7 @@
 - {id: quiz-birthday, date: 2026-11-28, slot: sat, status: posted, title: 選選看：生日禮什麼時候發最有效, src: line-member-guide}
 - {id: segment-vs-blast, date: 2026-12-08, slot: tue, status: todo, title: 群發越發越貴？改成分眾只發給對的人, src: line-oa-vs-crm pricing}
 - {id: restaurant-yearend, date: 2026-12-10, slot: thu, status: todo, title: 餐廳年底尾牙／聚餐季：包廂訂位＋推薦好友組合, src: restaurant}
-- {id: spot-mistake-qr, date: 2026-12-05, slot: sat, status: todo, title: 找錯誤：這張櫃台加好友立牌哪裡不對, src: grow-line-friends}
+- {id: spot-mistake-qr, date: 2026-12-05, slot: sat, status: posted, title: 找錯誤：這張櫃台加好友立牌哪裡不對, src: grow-line-friends}
 - {id: grow-friends-8, date: 2026-12-15, slot: tue, status: todo, title: LINE 好友不夠多？店內店外 8 個做法, src: grow-line-friends}
 - {id: newyear-winback, date: 2026-12-17, slot: thu, status: todo, title: 跨年前喚回「半年沒來」的客人, src: line-member-guide}
 - {id: check-oa-enough, date: 2026-12-12, slot: sat, status: todo, title: 勾勾看：你的官方帳號還夠用嗎（5 個訊號）, src: line-oa-vs-crm}
