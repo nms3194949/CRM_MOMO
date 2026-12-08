@@ -24,7 +24,8 @@ topics:
   - slug: pharmacy
     title: 藥局、零售店的 LINE 會員系統：付費會員與回購
     type: 產業頁
-    status: todo
+    status: published
+    date: 2026-12-08
   - slug: coupons
     title: LINE 優惠券怎麼設計才會被使用？
     type: 問題頁
@@ -78,3 +79,8 @@ topics:
     type: 問題頁
     status: todo
     source: https://tw.linebiz.com/column/LINEOA-2026-Price-Plan/
+  - slug: health-food-copy
+    title: 保健食品、藥妝的 LINE 推播怎麼寫？避開療效宣傳的寫法
+    type: 問題頁
+    status: todo
+    source: https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=L0030001
