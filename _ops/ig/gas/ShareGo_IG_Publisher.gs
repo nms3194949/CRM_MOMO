@@ -90,7 +90,7 @@ function publishItem_(item, log, at) {
       creation = api_('post', '/' + ig + '/media', { image_url: item.images[0], caption: item.caption || '' }).id;
     }
     waitReady_(creation);
-    const mediaId = api_('post', '/' + ig + '/media_publish', { creation_id: creation }).id;
+    const mediaId = publishSafe_(ig, creation);
     let permalink = '';
     try { permalink = api_('get', '/' + mediaId, { fields: 'permalink' }).permalink || ''; } catch (e) {}
 
@@ -98,8 +98,9 @@ function publishItem_(item, log, at) {
     if (item.story_url) {
       try {
         const sc = api_('post', '/' + ig + '/media', { image_url: item.story_url, media_type: 'STORIES' }).id;
+        Utilities.sleep(20000);   // 貼文和限動之間留 20 秒，避免被判定短時間大量呼叫
         waitReady_(sc);
-        storyId = api_('post', '/' + ig + '/media_publish', { creation_id: sc }).id;
+        storyId = publishSafe_(ig, sc, 'stories');
       } catch (e) { note = '限動失敗：' + e.message; notify_('限動發布失敗：' + item.slug, e.message); }
     }
     log.appendRow([item.slug, item.type, mediaId, storyId, permalink, fmt_(at), fmt_(new Date()), 'published', note]);
@@ -123,15 +124,33 @@ function validateItem_(item) {
   });
 }
 
+// 2026-12-09：輪詢從每 3 秒改成先等 5 秒、之後每 8 秒，減少短時間內的 API 呼叫次數
 function waitReady_(containerId) {
   const end = Date.now() + CFG.POLL_SECONDS * 1000;
+  Utilities.sleep(5000);
   while (Date.now() < end) {
     const s = api_('get', '/' + containerId, { fields: 'status_code,status' });
     if (s.status_code === 'FINISHED' || s.status_code === 'PUBLISHED') return;
     if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new Error('容器處理失敗：' + containerId + ' ' + (s.status || s.status_code));
-    Utilities.sleep(3000);
+    Utilities.sleep(8000);
   }
   throw new Error('容器處理逾時：' + containerId);
+}
+
+// media_publish 有時回傳 request limit（code 4/2207051）但其實已經發出去。
+// 出錯時等 15 秒查容器狀態：PUBLISHED 就當成功，並找出剛發出的 media id。
+function publishSafe_(ig, creationId, edge) {
+  try {
+    return api_('post', '/' + ig + '/media_publish', { creation_id: creationId }).id;
+  } catch (e) {
+    Utilities.sleep(15000);
+    let st = {};
+    try { st = api_('get', '/' + creationId, { fields: 'status_code' }); } catch (e2) {}
+    if (st.status_code !== 'PUBLISHED') throw e;
+    let id = '';
+    try { id = ((api_('get', '/' + ig + '/' + (edge || 'media'), { fields: 'id', limit: '1' }).data || [])[0] || {}).id || ''; } catch (e3) {}
+    return id || ('已發出（' + creationId + '）');
+  }
 }
 
 // ============ 成效 ============
