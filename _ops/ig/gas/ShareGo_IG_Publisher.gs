@@ -8,7 +8,7 @@
  * 指令碼屬性：
  *   IG_TOKEN_SHAREGO  必填，長效 token（程式會每週自動刷新）
  *   DRY_RUN           選填，"true" = 只檢查不發文（並行測試用）
- *   NOTIFY_SUCCESS    選填，"true" = 發文成功也寄信
+ *   NOTIFY_SUCCESS    選填，"true" = 發文成功也寄信（失敗後重發成功一律寄信）
  *   SHEET_ID          選填，預設用 ShareGO 試算表
  *
  * 第一次使用：執行 setup()（建立 Sheet＋觸發器），看執行紀錄裡的 Sheet 網址。
@@ -104,10 +104,16 @@ function publishItem_(item, log, at) {
       } catch (e) { note = '限動失敗：' + e.message; notify_('限動發布失敗：' + item.slug, e.message); }
     }
     log.appendRow([item.slug, item.type, mediaId, storyId, permalink, fmt_(at), fmt_(new Date()), 'published', note]);
-    if (prop_('NOTIFY_SUCCESS') === 'true') notify_('已發文：' + item.slug, permalink + '\n\n' + (item.caption || ''));
+    // 失敗過的貼文重發成功一定要通知；其他成功只有 NOTIFY_SUCCESS = "true" 才寄
+    const retried = prop_('FAILED_' + item.slug);
+    if (retried || prop_('NOTIFY_SUCCESS') === 'true') {
+      notify_((retried ? '重試成功，已發文：' : '已發文：') + item.slug, permalink + (note ? '\n' + note : '') + '\n\n' + (item.caption || ''));
+    }
+    if (retried) PropertiesService.getScriptProperties().deleteProperty('FAILED_' + item.slug);
   } catch (e) {
     log.appendRow([item.slug, item.type, '', '', '', fmt_(at), fmt_(new Date()), 'failed', e.message]);
-    notify_('IG 發文失敗：' + item.slug, e.message + '\n\n要重發：到「發文紀錄」刪掉這一列，10 分鐘內會自動重試（需在預定時間 ' + CFG.MAX_LATE_HOURS + ' 小時內）。');
+    PropertiesService.getScriptProperties().setProperty('FAILED_' + item.slug, '1');  // 記住失敗過；刪列重發成功時要通知
+    notify_('IG 發文失敗：' + item.slug, e.message + '\n\n重發前先到 IG 確認貼文沒有發出，避免重複。\n要重發：到「發文紀錄」刪掉這一列，10 分鐘內會自動重試（需在預定時間 ' + CFG.MAX_LATE_HOURS + ' 小時內）。');
   }
 }
 
