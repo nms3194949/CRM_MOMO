@@ -71,5 +71,6 @@ caption：開頭一句鉤子 → 3～5 行重點 → 一個互動問題（請留
 - 程式：`_ops/ig/gas/ShareGo_IG_Publisher.gs`，部署在 MOMO 的 GAS 專案「ShareGo_IG_發文」，token 存在該專案指令碼屬性（不在 repo）。GAS 專案裡的程式要和 repo 版一致（例如 `isDry_()` 必須是 `=== 'true'`）。
 - 指令碼屬性 `DRY_RUN`：`"false"` 或刪除＝正式發文（目前設定）；`"true"`＝只檢查不發文。
 - 流程：enqueue → push → GAS 每 10 分鐘讀清單，到時間就發，結果寫進 Sheet「ShareGO」（ID 1nkIW6FMzMDP31-Ch8zM56suONL21fwbLZfaO64NqXbw）（發文紀錄／成效／帳號）。
+- 狀態 `checking`：發文時被限流（request limit），GAS 每 10 分鐘到 IG 帳號比對 caption：找到就改 `published`、補發限動並寄「已確認發出」；超過 1 小時仍找不到才改 `failed` 並寄信。Claude 看到 `checking` 視同「GAS 尚未回報」，不要報失敗、不要刪列或重發。
 - 超過預定時間 6 小時未發的項目不會補發；失敗要重發：刪掉「發文紀錄」那一列，6 小時內會自動重試。
 - 失敗過的貼文重發成功後，一定要再通知 MOMO（GAS 寄「重試成功」信；Claude 查到重試成功也要通知）。重發前先確認 IG 上沒有那則貼文。

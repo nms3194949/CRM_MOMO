@@ -57,6 +57,7 @@ function runQueue() {
     const queue = fetchQueue_();
     if (!queue.length) return;
     const log = logSheet_();
+    confirmPending_(queue, log);                               // 先處理上次「待確認」的貼文
     const done = loggedSlugs_(log);
     const now = new Date();
     queue.forEach(item => {
@@ -94,15 +95,8 @@ function publishItem_(item, log, at) {
     let permalink = '';
     try { permalink = api_('get', '/' + mediaId, { fields: 'permalink' }).permalink || ''; } catch (e) {}
 
-    let storyId = '', note = '';
-    if (item.story_url) {
-      try {
-        const sc = api_('post', '/' + ig + '/media', { image_url: item.story_url, media_type: 'STORIES' }).id;
-        Utilities.sleep(20000);   // 貼文和限動之間留 20 秒，避免被判定短時間大量呼叫
-        waitReady_(sc);
-        storyId = publishSafe_(ig, sc, 'stories');
-      } catch (e) { note = '限動失敗：' + e.message; notify_('限動發布失敗：' + item.slug, e.message); }
-    }
+    const story = publishStory_(ig, item);
+    const storyId = story.id, note = story.note;
     log.appendRow([item.slug, item.type, mediaId, storyId, permalink, fmt_(at), fmt_(new Date()), 'published', note]);
     // 失敗過的貼文重發成功一定要通知；其他成功只有 NOTIFY_SUCCESS = "true" 才寄
     const retried = prop_('FAILED_' + item.slug);
@@ -111,10 +105,65 @@ function publishItem_(item, log, at) {
     }
     if (retried) PropertiesService.getScriptProperties().deleteProperty('FAILED_' + item.slug);
   } catch (e) {
+    if (e.pending) {   // 可能其實已發出：先不寄失敗信，之後每 10 分鐘到 IG 帳號查
+      log.appendRow([item.slug, item.type, '', '', '', fmt_(at), fmt_(new Date()), 'checking', e.message]);
+      return;
+    }
     log.appendRow([item.slug, item.type, '', '', '', fmt_(at), fmt_(new Date()), 'failed', e.message]);
     PropertiesService.getScriptProperties().setProperty('FAILED_' + item.slug, '1');  // 記住失敗過；刪列重發成功時要通知
     notify_('IG 發文失敗：' + item.slug, e.message + '\n\n重發前先到 IG 確認貼文沒有發出，避免重複。\n要重發：到「發文紀錄」刪掉這一列，10 分鐘內會自動重試（需在預定時間 ' + CFG.MAX_LATE_HOURS + ' 小時內）。');
   }
+}
+
+function publishStory_(ig, item) {
+  if (!item.story_url) return { id: '', note: '' };
+  try {
+    const sc = api_('post', '/' + ig + '/media', { image_url: item.story_url, media_type: 'STORIES' }).id;
+    Utilities.sleep(20000);   // 貼文和限動之間留 20 秒，避免被判定短時間大量呼叫
+    waitReady_(sc);
+    return { id: publishSafe_(ig, sc, 'stories'), note: '' };
+  } catch (e) {
+    notify_('限動發布失敗：' + item.slug, e.message);
+    return { id: '', note: '限動失敗：' + e.message };
+  }
+}
+
+// 「checking」列：到帳號最近的貼文裡找同一段 caption。找到＝已發出；超過 1 小時仍沒有＝真的失敗。
+function confirmPending_(queue, log) {
+  log.getDataRange().getValues().forEach((row, i) => {
+    if (row[7] !== 'checking') return;
+    const item = queue.filter(q => q.slug === row[0])[0];
+    if (!item) return;
+    const at = new Date(item.publish_at);
+    const hours = (new Date() - at) / 36e5;
+    const norm = s => String(s || '').replace(/\s+/g, '');
+    let ig, found;
+    try {
+      ig = igUserId_();
+      const list = api_('get', '/' + ig + '/media', { fields: 'id,caption,permalink,timestamp', limit: '10' }).data || [];
+      // IG 時間格式是 +0000，轉成 +00:00 才能穩定解析
+      found = list.filter(m => norm(m.caption) === norm(item.caption) &&
+        new Date(String(m.timestamp).replace(/\+0000$/, '+00:00')) >= new Date(at.getTime() - 5 * 60000))[0];
+    } catch (e) {
+      if (hours <= CFG.MAX_LATE_HOURS) return;                  // 查詢也被限流：下次再查
+      log.getRange(i + 1, 8, 1, 2).setValues([['failed', '無法確認是否發出：' + e.message]]);
+      notify_('IG 發文無法確認：' + item.slug, '請到 IG 看貼文在不在。在的話不用做任何事。\n\n' + e.message);
+      return;
+    }
+    if (found) {
+      log.getRange(i + 1, 3).setValue(found.id);                // 先寫狀態，避免之後出錯時重複發限動
+      log.getRange(i + 1, 5).setValue(found.permalink || '');
+      log.getRange(i + 1, 8, 1, 2).setValues([['published', '已到 IG 確認發出']]);
+      const story = publishStory_(ig, item);
+      log.getRange(i + 1, 4).setValue(story.id);
+      if (story.note) log.getRange(i + 1, 9).setValue(story.note);
+      notify_('已確認發出：' + item.slug, (found.permalink || '') + (story.note ? '\n' + story.note : ''));
+    } else if (hours > 1) {
+      log.getRange(i + 1, 8).setValue('failed');
+      PropertiesService.getScriptProperties().setProperty('FAILED_' + item.slug, '1');
+      notify_('IG 發文失敗：' + item.slug, '已查過 IG 帳號，超過 1 小時仍找不到這則貼文。\n要重發：到「發文紀錄」刪掉這一列（需在預定時間 ' + CFG.MAX_LATE_HOURS + ' 小時內）。');
+    }
+  });
 }
 
 function validateItem_(item) {
@@ -152,7 +201,10 @@ function publishSafe_(ig, creationId, edge) {
     Utilities.sleep(15000);
     let st = {};
     try { st = api_('get', '/' + creationId, { fields: 'status_code' }); } catch (e2) {}
-    if (st.status_code !== 'PUBLISHED') throw e;
+    if (st.status_code !== 'PUBLISHED') {
+      e.pending = /code 4\b|2207051/.test(e.message);          // 限流錯誤：查不到不代表沒發出
+      throw e;
+    }
     let id = '';
     try { id = ((api_('get', '/' + ig + '/' + (edge || 'media'), { fields: 'id', limit: '1' }).data || [])[0] || {}).id || ''; } catch (e3) {}
     return id || ('已發出（' + creationId + '）');
@@ -245,7 +297,7 @@ function igUserId_() {
 function loggedSlugs_(sh) {
   const m = {};
   sh.getDataRange().getValues().slice(1).forEach(r => {
-    if (r[0] && ['published', 'expired', 'failed'].includes(r[7])) m[r[0]] = true;
+    if (r[0] && ['published', 'expired', 'failed', 'checking'].includes(r[7])) m[r[0]] = true;
     if (r[0] && r[7] === 'dry-run' && isDry_()) m[r[0]] = true;
   });
   return m;
