@@ -29,7 +29,8 @@ topics:
   - slug: coupons
     title: LINE 優惠券怎麼設計才會被使用？
     type: 問題頁
-    status: todo
+    status: published
+    date: 2026-12-11
   - slug: games
     title: LINE 轉盤、刮刮樂互動遊戲行銷：怎麼做才能帶來新客
     type: 功能頁
