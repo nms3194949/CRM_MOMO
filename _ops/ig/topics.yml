@@ -9,7 +9,7 @@
 - {id: spot-mistake-qr, date: 2026-12-05, slot: sat, status: posted, title: 找錯誤：這張櫃台加好友立牌哪裡不對, src: grow-line-friends}
 - {id: grow-friends-8, date: 2026-12-15, slot: tue, status: todo, title: LINE 好友不夠多？店內店外 8 個做法, src: grow-line-friends}
 - {id: newyear-winback, date: 2026-12-17, slot: thu, status: todo, title: 跨年前喚回「半年沒來」的客人, src: line-member-guide}
-- {id: check-oa-enough, date: 2026-12-12, slot: sat, status: todo, title: 勾勾看：你的官方帳號還夠用嗎（5 個訊號）, src: line-oa-vs-crm}
+- {id: check-oa-enough, date: 2026-12-12, slot: sat, status: posted, title: 勾勾看：你的官方帳號還夠用嗎（5 個訊號）, src: line-oa-vs-crm}
 - {id: member-tiers, date: 2026-12-22, slot: tue, status: todo, title: 一般會員 vs VIP：看到不同的選單和優惠, src: line-member-guide}
 - {id: beauty-cny, date: 2026-12-24, slot: thu, status: todo, title: 美業過年前檔期：舊客回訪＋帶閨蜜活動, src: beauty}
 - {id: quote-regulars, date: 2026-12-19, slot: sat, status: todo, format: single, title: 單張：「新客靠廣告，熟客靠記得」, src: line-member-guide}
