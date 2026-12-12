@@ -324,3 +324,34 @@ function testQueue() {
     catch (e) { Logger.log('❌ ' + i.slug + '：' + e.message); }
   });
 }
+
+// 手動測試：確認 token 有效、帳號有發文權限（只建立草稿容器，不會發布）
+function testIgPermission() {
+  const token = PropertiesService.getScriptProperties().getProperty('IG_TOKEN_SHAREGO');
+  if (!token) throw new Error('請先在指令碼屬性新增 IG_TOKEN_SHAREGO');
+  const mask = s => String(s).split(token).join('***');
+  const call = (url, payload) => {
+    const opt = { method: payload ? 'post' : 'get', muteHttpExceptions: true };
+    if (payload) opt.payload = payload;
+    const r = UrlFetchApp.fetch(url, opt);
+    return { code: r.getResponseCode(), body: r.getContentText() };
+  };
+
+  // 1. 確認帳號
+  const me = call('https://graph.instagram.com/me?fields=user_id,username,account_type&access_token=' + token);
+  Logger.log('1 帳號：' + me.code + ' ' + mask(me.body));
+  if (me.code !== 200) { Logger.log('❌ token 無效或已過期'); return; }
+  const info = JSON.parse(me.body);
+
+  // 2. 建立草稿容器（不會發布，24 小時後自動清除）
+  const c = call('https://graph.instagram.com/' + info.user_id + '/media', {
+    image_url: 'https://crm.momowinwin.com/ig/pin/a-intro-01.jpg',
+    caption: '權限測試（不會發布）',
+    access_token: token
+  });
+  Logger.log('2 建立草稿：' + c.code + ' ' + mask(c.body));
+
+  Logger.log(c.code === 200
+    ? '✅ 結論：帳號 ' + info.username + '（' + info.account_type + '），可以發文'
+    : '❌ 結論：帳號 ' + info.username + '，沒有發文權限，看上面第 2 行的錯誤訊息');
+}
