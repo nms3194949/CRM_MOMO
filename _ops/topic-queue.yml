@@ -34,7 +34,8 @@ topics:
   - slug: games
     title: LINE 轉盤、刮刮樂互動遊戲行銷：怎麼做才能帶來新客
     type: 功能頁
-    status: todo
+    status: published
+    date: 2026-12-15
   - slug: small-shop
     title: 小店需要 LINE CRM 嗎？好友很少值得導入嗎
     type: 問題頁
@@ -85,3 +86,8 @@ topics:
     type: 問題頁
     status: todo
     source: https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=L0030001
+  - slug: mgm-cost
+    title: 推薦好友活動成本怎麼算？每位新客的取得成本與獎勵預算
+    type: 問題頁
+    status: todo
+    source: https://www.bnext.com.tw/article/62090/word-of-mouth-marketing
