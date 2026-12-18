@@ -39,7 +39,8 @@ topics:
   - slug: small-shop
     title: 小店需要 LINE CRM 嗎？好友很少值得導入嗎
     type: 問題頁
-    status: todo
+    status: published
+    date: 2026-12-18
   - slug: points
     title: LINE 集點卡和會員系統集點差在哪？點數轉贈怎麼用
     type: 功能頁
