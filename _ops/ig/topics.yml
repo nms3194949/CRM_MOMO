@@ -12,7 +12,7 @@
 - {id: check-oa-enough, date: 2026-12-12, slot: sat, status: posted, title: 勾勾看：你的官方帳號還夠用嗎（5 個訊號）, src: line-oa-vs-crm}
 - {id: member-tiers, date: 2026-12-22, slot: tue, status: todo, title: 一般會員 vs VIP：看到不同的選單和優惠, src: line-member-guide}
 - {id: beauty-cny, date: 2026-12-24, slot: thu, status: todo, title: 美業過年前檔期：舊客回訪＋帶閨蜜活動, src: beauty}
-- {id: quote-regulars, date: 2026-12-19, slot: sat, status: todo, format: single, title: 單張：「新客靠廣告，熟客靠記得」, src: line-member-guide}
+- {id: quote-regulars, date: 2026-12-19, slot: sat, status: posted, format: single, title: 單張：「新客靠廣告，熟客靠記得」, src: line-member-guide}
 - {id: four-steps-recap, date: 2026-12-29, slot: tue, status: todo, title: 2027 開年檢查：集客鎖客育客拓客你做到哪步, src: line-member-guide}
 - {id: cny-prep, date: 2026-12-31, slot: thu, status: todo, title: 春節檔期提早準備（2027 春節日期發文前查證）, src: referral}
 - {id: quiz-reward-type, date: 2026-12-26, slot: sat, status: todo, title: 選選看：推薦獎勵送現金折抵還是送品項, src: referral}
