@@ -44,7 +44,8 @@ topics:
   - slug: points
     title: LINE 集點卡和會員系統集點差在哪？點數轉贈怎麼用
     type: 功能頁
-    status: todo
+    status: published
+    date: 2026-12-22
   - slug: save-message-cost
     title: LINE 群發訊息費太貴怎麼辦？分眾推播省錢做法
     type: 問題頁
@@ -92,3 +93,8 @@ topics:
     type: 問題頁
     status: todo
     source: https://www.bnext.com.tw/article/62090/word-of-mouth-marketing
+  - slug: rich-menu-data
+    title: LINE 圖文選單怎麼看成效？用點擊數據調整按鈕的做法
+    type: 問題頁
+    status: todo
+    source: https://developers.line.biz/ja/tips/2026/12/17/2026-feature-roundup/
