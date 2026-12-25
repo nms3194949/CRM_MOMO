@@ -49,7 +49,8 @@ topics:
   - slug: save-message-cost
     title: LINE 群發訊息費太貴怎麼辦？分眾推播省錢做法
     type: 問題頁
-    status: todo
+    status: published
+    date: 2026-12-25
   - slug: chain
     title: 連鎖品牌怎麼整合總店與分店的 LINE 會員？
     type: 產業頁
