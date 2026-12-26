@@ -15,7 +15,7 @@
 - {id: quote-regulars, date: 2026-12-19, slot: sat, status: posted, format: single, title: 單張：「新客靠廣告，熟客靠記得」, src: line-member-guide}
 - {id: four-steps-recap, date: 2026-12-29, slot: tue, status: todo, title: 2027 開年檢查：集客鎖客育客拓客你做到哪步, src: line-member-guide}
 - {id: cny-prep, date: 2026-12-31, slot: thu, status: todo, title: 春節檔期提早準備（2027 春節日期發文前查證）, src: referral}
-- {id: quiz-reward-type, date: 2026-12-26, slot: sat, status: todo, title: 選選看：推薦獎勵送現金折抵還是送品項, src: referral}
+- {id: quiz-reward-type, date: 2026-12-26, slot: sat, status: posted, title: 選選看：推薦獎勵送現金折抵還是送品項, src: referral}
 - {id: coupon-expiry, date: 2027-01-05, slot: tue, status: todo, title: 優惠券發了沒人用？到期提醒與使用門檻, src: line-member-guide}
 - {id: pharmacy, date: 2027-01-07, slot: thu, status: todo, title: 藥局／零售：會員集點與回購提醒, src: line-member-guide}
 - {id: spot-mistake-blast, date: 2027-01-02, slot: sat, status: todo, title: 找錯誤：這則群發訊息哪裡會被封鎖, src: line-oa-vs-crm}
