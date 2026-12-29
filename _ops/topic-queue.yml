@@ -54,7 +54,8 @@ topics:
   - slug: chain
     title: 連鎖品牌怎麼整合總店與分店的 LINE 會員？
     type: 產業頁
-    status: todo
+    status: published
+    date: 2026-12-29
   - slug: education
     title: 補習班、課程的 LINE 會員經營：報名、續課與轉介紹
     type: 產業頁
@@ -99,3 +100,8 @@ topics:
     type: 問題頁
     status: todo
     source: https://developers.line.biz/ja/tips/2026/12/17/2026-feature-roundup/
+  - slug: oa-admin-roles
+    title: LINE 官方帳號小編權限怎麼分？多人管理與離職交接
+    type: 問題頁
+    status: todo
+    source: https://uptogo.com.tw/?p=1616939
