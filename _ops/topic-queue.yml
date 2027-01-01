@@ -59,7 +59,8 @@ topics:
   - slug: education
     title: 補習班、課程的 LINE 會員經營：報名、續課與轉介紹
     type: 產業頁
-    status: todo
+    status: published
+    date: 2027-01-01
   - slug: line-oa-plus
     title: LINE OA PLUS 是什麼？跟 LINE 會員系統（CRM）差在哪
     type: 問題頁
