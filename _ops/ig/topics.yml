@@ -18,7 +18,7 @@
 - {id: quiz-reward-type, date: 2026-12-26, slot: sat, status: posted, title: 選選看：推薦獎勵送現金折抵還是送品項, src: referral}
 - {id: coupon-expiry, date: 2027-01-05, slot: tue, status: todo, title: 優惠券發了沒人用？到期提醒與使用門檻, src: line-member-guide}
 - {id: pharmacy, date: 2027-01-07, slot: thu, status: todo, title: 藥局／零售：會員集點與回購提醒, src: line-member-guide}
-- {id: spot-mistake-blast, date: 2027-01-02, slot: sat, status: todo, title: 找錯誤：這則群發訊息哪裡會被封鎖, src: line-oa-vs-crm}
+- {id: spot-mistake-blast, date: 2027-01-02, slot: sat, status: posted, title: 找錯誤：這則群發訊息哪裡會被封鎖, src: line-oa-vs-crm}
 - {id: points-design, date: 2027-01-12, slot: tue, status: todo, title: 集點卡改到 LINE 上要注意的 4 件事, src: line-member-guide}
 - {id: clinic, date: 2027-01-14, slot: thu, status: todo, title: 診所／醫美：預約提醒與回診（注意廣告法規，不談療效）, src: beauty}
 - {id: check-referral-ready, date: 2027-01-09, slot: sat, status: todo, title: 勾勾看：你的店適合做推薦好友活動嗎, src: referral}
